@@ -1,0 +1,10 @@
+.git/
+.vscode/
+**/node_modules/
+**/dist/
+**/target/
+**/.m2-repo/
+*.log
+.env
+.env.local
+backend/uploads/

@@ -40,8 +40,10 @@ export const useWebSocket = ({ topic, onMessage, pollingFallbackFn, pollingInter
 
     let isMounted = true;
     let stompClient = null;
+    let reconnectTimer = null;
 
     const connectWebSocket = () => {
+      if (!isMounted) return;
       try {
         const wsUrl = import.meta.env.VITE_WS_URL || '/ws';
         const socket = new SockJS(wsUrl);
@@ -63,13 +65,17 @@ export const useWebSocket = ({ topic, onMessage, pollingFallbackFn, pollingInter
           },
           (error) => {
             if (!isMounted) return;
-            console.warn('WebSocket connection lost or failed. Active fallback polling engaged.', error);
+            console.warn('WebSocket connection lost or failed. Reconnecting & fallback polling engaged.', error);
             setConnected(false);
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(connectWebSocket, 10000);
           }
         );
       } catch (err) {
         console.warn('Could not establish SockJS socket:', err);
         setConnected(false);
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectWebSocket, 10000);
       }
     };
 
@@ -85,6 +91,7 @@ export const useWebSocket = ({ topic, onMessage, pollingFallbackFn, pollingInter
 
     return () => {
       isMounted = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pollInterval) clearInterval(pollInterval);
       if (stompClient && stompClient.connected) {
         try {

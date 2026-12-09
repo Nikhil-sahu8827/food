@@ -94,6 +94,13 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(unauthorizedEntryPoint()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Frontend SPA static assets & client routes (for unified deployment)
+                        .requestMatchers(HttpMethod.GET,
+                                "/", "/index.html", "/assets/**", "/favicon.ico",
+                                "/*.svg", "/*.png", "/*.jpg", "/*.webp", "/*.css", "/*.js",
+                                "/menu", "/login", "/register", "/checkout", "/my-orders",
+                                "/order-success/**", "/admin", "/admin/**"
+                        ).permitAll()
                         // Public Endpoints
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/menu/**").permitAll()
