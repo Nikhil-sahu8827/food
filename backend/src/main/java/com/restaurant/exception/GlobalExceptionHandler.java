@@ -115,6 +115,10 @@ public class GlobalExceptionHandler {
             String safeRoot = root.getMessage().replaceAll("://[^@\\s]+@", "://***@");
             msg = msg + " (" + root.getClass().getSimpleName() + ": " + safeRoot + ")";
         }
+        String dbDiag = System.getProperty("app.db.diagnostic");
+        if (dbDiag != null && (msg.contains("EntityManager") || msg.contains("Connection") || msg.contains("JDBC"))) {
+            msg = msg + " [" + dbDiag + "]";
+        }
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "Internal Server Error",
