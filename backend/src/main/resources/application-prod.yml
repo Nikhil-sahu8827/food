@@ -7,17 +7,24 @@ spring:
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:}
     hikari:
-      maximum-pool-size: ${DB_POOL_MAX:8}
+      maximum-pool-size: ${DB_POOL_MAX:6}
       minimum-idle: 1
       connection-timeout: 15000
       initialization-fail-timeout: 10000
+      leak-detection-threshold: 0
   jpa:
+    database: POSTGRESQL
     show-sql: false
     open-in-view: false
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        boot:
+          allow_jdbc_metadata_access: false
   flyway:
-    enabled: true
+    enabled: ${FLYWAY_ENABLED:true}
     baseline-on-migrate: true
 
 logging:
