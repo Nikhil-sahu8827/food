@@ -106,10 +106,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex, HttpServletRequest request) {
         log.error("Unhandled backend exception on [{}]: {}", request.getRequestURI(), ex.getMessage(), ex);
+        Throwable root = ex;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String msg = ex.getMessage() != null ? ex.getMessage() : "An unexpected error occurred";
+        if (root != ex && root.getMessage() != null && !msg.contains(root.getMessage())) {
+            String safeRoot = root.getMessage().replaceAll("://[^@\\s]+@", "://***@");
+            msg = msg + " (" + root.getClass().getSimpleName() + ": " + safeRoot + ")";
+        }
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "Internal Server Error",
-                ex.getMessage() != null ? ex.getMessage() : "An unexpected error occurred",
+                msg,
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
