@@ -34,6 +34,14 @@ public class RestaurantApplication {
         if (rawUrl == null) {
             return;
         }
+        // Clean accidental psql prefix or surrounding quotes from Neon copy-paste
+        rawUrl = rawUrl.trim();
+        if (rawUrl.startsWith("psql ")) {
+            rawUrl = rawUrl.substring(5).trim();
+        }
+        if ((rawUrl.startsWith("'") && rawUrl.endsWith("'")) || (rawUrl.startsWith("\"") && rawUrl.endsWith("\""))) {
+            rawUrl = rawUrl.substring(1, rawUrl.length() - 1).trim();
+        }
         if (rawUrl.startsWith("jdbc:")) {
             System.setProperty("spring.datasource.url", rawUrl);
             return;

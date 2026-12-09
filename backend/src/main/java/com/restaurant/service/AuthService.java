@@ -60,31 +60,35 @@ public class AuthService {
     @PostConstruct
     @Transactional
     public void initAdmin() {
-        if (!userRepository.existsByEmail(defaultAdminEmail)) {
-            log.info("Initializing default administrator account: {}", defaultAdminEmail);
-            User admin = new User(
-                    defaultAdminName,
-                    defaultAdminEmail,
-                    defaultAdminMobile,
-                    passwordEncoder.encode(defaultAdminPassword),
-                    Role.ADMIN
-            );
-            userRepository.save(admin);
-            log.info("Default administrator account created successfully.");
-        }
+        try {
+            if (!userRepository.existsByEmail(defaultAdminEmail)) {
+                log.info("Initializing default administrator account: {}", defaultAdminEmail);
+                User admin = new User(
+                        defaultAdminName,
+                        defaultAdminEmail,
+                        defaultAdminMobile,
+                        passwordEncoder.encode(defaultAdminPassword),
+                        Role.ADMIN
+                );
+                userRepository.save(admin);
+                log.info("Default administrator account created successfully.");
+            }
 
-        String defaultCustomerEmail = "customer@restaurant.com";
-        if (!userRepository.existsByEmail(defaultCustomerEmail)) {
-            log.info("Initializing default customer account: {}", defaultCustomerEmail);
-            User customer = new User(
-                    "Rohan Sharma (Customer)",
-                    defaultCustomerEmail,
-                    "+919876543211",
-                    passwordEncoder.encode(defaultAdminPassword),
-                    Role.CUSTOMER
-            );
-            userRepository.save(customer);
-            log.info("Default customer account created successfully.");
+            String defaultCustomerEmail = "customer@restaurant.com";
+            if (!userRepository.existsByEmail(defaultCustomerEmail)) {
+                log.info("Initializing default customer account: {}", defaultCustomerEmail);
+                User customer = new User(
+                        "Rohan Sharma (Customer)",
+                        defaultCustomerEmail,
+                        "+919876543211",
+                        passwordEncoder.encode(defaultAdminPassword),
+                        Role.CUSTOMER
+                );
+                userRepository.save(customer);
+                log.info("Default customer account created successfully.");
+            }
+        } catch (Exception e) {
+            log.warn("Skipped default user initialization at startup: {}", e.getMessage());
         }
     }
 
