@@ -1,5 +1,5 @@
 # ============================================================
-# Unified Multi-Stage Dockerfile (Frontend + Backend Together)
+# Unified Multi-Stage Dockerfile (Frontend + Backend + AppCDS)
 # Supports Docker, Railway, Render & Cloud VPS
 # ============================================================
 
@@ -21,7 +21,7 @@ COPY --from=frontend-builder /frontend/dist ./src/main/resources/static
 RUN mvn clean package -DskipTests -B && \
     java -Djarmode=tools -jar target/food-ordering-backend-1.0.0.jar extract --destination /extracted
 
-# Stage 3: Minimal Production JRE Runtime
+# Stage 3: Minimal Production JRE Runtime with AppCDS
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
@@ -32,10 +32,12 @@ COPY --from=backend-builder --chown=appuser:appgroup /extracted/ ./
 
 USER appuser
 
-EXPOSE 80 8080
-
 ENV PORT=8080 \
     SPRING_PROFILES_ACTIVE=prod \
     JAVA_OPTS="-Xms128m -Xmx512m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Dspring.jmx.enabled=false -Djava.security.egd=file:/dev/./urandom"
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dserver.port=${PORT:-8080} -Dserver.address=0.0.0.0 -jar food-ordering-backend-1.0.0.jar"]
+RUN java $JAVA_OPTS -XX:ArchiveClassesAtExit=/app/application.jsa -Dspring.context.exit=onRefresh -jar food-ordering-backend-1.0.0.jar
+
+EXPOSE 80 8080
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -XX:SharedArchiveFile=/app/application.jsa -Dserver.port=${PORT:-8080} -Dserver.address=0.0.0.0 -jar food-ordering-backend-1.0.0.jar"]
