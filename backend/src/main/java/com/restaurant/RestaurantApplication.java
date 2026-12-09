@@ -20,11 +20,22 @@ public class RestaurantApplication {
      * from Vercel / Neon / Supabase / Railway into JDBC format before Spring Boot initializes HikariCP.
      */
     private static void normalizeDatabaseUrl() {
-        String rawUrl = System.getenv("DATABASE_URL");
-        if (rawUrl == null || rawUrl.isBlank()) {
-            rawUrl = System.getenv("POSTGRES_URL");
+        String rawUrl = firstNonBlank(
+                System.getenv("DATABASE_URL"),
+                System.getenv("POSTGRES_URL"),
+                System.getenv("POSTGRES_URL_NON_POOLING"),
+                System.getenv("POSTGRES_PRISMA_URL")
+        );
+
+        String port = System.getenv("PORT");
+        System.out.println("[Startup] PORT=" + (port != null ? port : "default")
+                + ", DB_CONFIGURED=" + (rawUrl != null || System.getenv("DB_HOST") != null));
+
+        if (rawUrl == null) {
+            return;
         }
-        if (rawUrl == null || rawUrl.isBlank() || rawUrl.startsWith("jdbc:")) {
+        if (rawUrl.startsWith("jdbc:")) {
+            System.setProperty("spring.datasource.url", rawUrl);
             return;
         }
 
@@ -32,12 +43,12 @@ public class RestaurantApplication {
             try {
                 URI uri = new URI(rawUrl);
                 String host = uri.getHost();
-                int port = uri.getPort() > 0 ? uri.getPort() : 5432;
+                int dbPort = uri.getPort() > 0 ? uri.getPort() : 5432;
                 String path = uri.getPath();
-                String query = uri.getQuery();
+                String query = uri.getRawQuery();
 
                 StringBuilder jdbcUrl = new StringBuilder("jdbc:postgresql://")
-                        .append(host).append(":").append(port).append(path);
+                        .append(host).append(":").append(dbPort).append(path);
                 if (query != null && !query.isBlank()) {
                     jdbcUrl.append("?").append(query);
                 } else {
@@ -48,16 +59,29 @@ public class RestaurantApplication {
                 String userInfo = uri.getUserInfo();
                 if (userInfo != null && userInfo.contains(":")) {
                     String[] parts = userInfo.split(":", 2);
-                    if (System.getenv("DB_USER") == null) {
+                    if (isBlank(System.getenv("DB_USER"))) {
                         System.setProperty("spring.datasource.username", parts[0]);
                     }
-                    if (System.getenv("DB_PASSWORD") == null) {
+                    if (isBlank(System.getenv("DB_PASSWORD"))) {
                         System.setProperty("spring.datasource.password", parts[1]);
                     }
                 }
-            } catch (Exception ignored) {
-                // Fall back to Spring configuration properties
+            } catch (Exception e) {
+                System.err.println("[Startup] Failed to parse DATABASE_URL: " + e.getMessage());
             }
         }
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (!isBlank(v)) {
+                return v.trim();
+            }
+        }
+        return null;
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
     }
 }
